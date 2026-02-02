@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cardápio Digital - Hotel Porto das Âncoras</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Roboto', sans-serif; background-color: #f3f4f6; padding-bottom: 80px; }
+        
+        /* CORES DO HOTEL */
+        .bg-hotel-blue { background-color: #1e3a8a; } /* Azul Marinho */
+        .text-hotel-blue { color: #1e3a8a; }
+        .bg-hotel-yellow { background-color: #fbbf24; } /* Amarelo */
+        .text-hotel-yellow { color: #d97706; }
+
+        /* GARANTIA: Garante que o modal fique oculto mesmo se o Tailwind falhar */
+        .hidden { display: none !important; }
+
+        /* Animação do Modal */
+        .modal-enter { animation: slideUp 0.3s ease-out forwards; }
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Estilo do Acordeão (Setinha girando) */
+        details > summary { list-style: none; cursor: pointer; transition: background 0.2s; }
+        details > summary::-webkit-details-marker { display: none; }
+        details[open] > summary .chevron { transform: rotate(180deg); }
+    </style>
+</head>
+<body class="bg-blue-50">
+
+    <header class="bg-hotel-blue text-white shadow-lg sticky top-0 z-40">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex flex-col">
+                <h1 class="font-bold text-lg leading-tight">Hotel Porto das Âncoras</h1>
+                <p class="text-xs text-blue-200">Ramal 2302 • 12:00 às 21:30h</p>
+            </div>
+            
+            <button onclick="openCart()" class="relative p-2 bg-hotel-yellow text-hotel-blue rounded-full shadow-md transition transform active:scale-95">
+                <i class="fas fa-shopping-basket text-xl"></i>
+                <span id="cart-count" class="absolute -top-1 -right-1 bg-red-600 text-white text-xs font-bold px-1.5 py-0.5 rounded-full hidden">0</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-2 py-4 max-w-md">
+        
+        <div class="text-center mb-6">
+            <h2 class="text-2xl font-bold text-hotel-blue uppercase tracking-wide">Faça seu Pedido</h2>
+            <div class="h-1 w-20 bg-hotel-yellow mx-auto mt-1 rounded"></div>
+            <p class="text-sm text-gray-500 mt-2">Toque nas categorias abaixo para expandir</p>
+        </div>
+
+        <div id="menu-container" class="space-y-3">
+            <div class="text-center text-gray-500 py-10">Carregando cardápio...</div>
+        </div>
+
+        <div class="text-center mt-8 text-gray-500 text-sm italic">
+            Não cobramos taxa de serviço.
+        </div>
+    </main>
+
+    <div id="cart-modal" class="fixed inset-0 z-50 hidden bg-black bg-opacity-50 flex items-end sm:items-center justify-center backdrop-blur-sm">
+        <div class="bg-white w-full max-w-md h-[90vh] sm:h-auto sm:rounded-xl rounded-t-2xl shadow-2xl flex flex-col modal-enter">
+            
+            <div class="bg-hotel-blue text-white p-4 rounded-t-2xl flex justify-between items-center">
+                <h3 class="font-bold text-lg"><i class="fas fa-receipt mr-2"></i>Seu Pedido</h3>
+                <button onclick="closeCart()" class="text-white hover:text-gray-300">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+
+            <div id="cart-items" class="flex-1 overflow-y-auto p-4 space-y-4">
+                </div>
+
+            <div class="border-t border-gray-200 p-4 bg-gray-50">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="font-semibold text-gray-600">Total:</span>
+                    <span id="cart-total" class="font-bold text-2xl text-hotel-blue">R$ 0,00</span>
+                </div>
+
+                <form id="checkout-form" onsubmit="event.preventDefault();" class="space-y-3">
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="col-span-2">
+                            <input type="text" id="guest-name" placeholder="Nome do Hóspede" required class="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                        </div>
+                        <div>
+                            <input type="number" id="room-number" placeholder="Quarto" required class="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                        </div>
+                    </div>
+                    <textarea id="order-notes" placeholder="Observações (ex: sem cebola, ponto da carne...)" class="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500 outline-none text-sm resize-none" rows="2"></textarea>
+                    
+                    <div class="grid grid-cols-2 gap-3 pt-2">
+                        <button type="button" onclick="sendWhatsApp()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-lg flex items-center justify-center transition shadow">
+                            <i class="fab fa-whatsapp mr-2 text-xl"></i> WhatsApp
+                        </button>
+                        <button type="button" onclick="sendEmail()" class="bg-hotel-blue hover:bg-blue-800 text-white font-bold py-3 rounded-lg flex items-center justify-center transition shadow">
+                            <i class="fas fa-envelope mr-2"></i> E-mail
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURAÇÕES ---
+        const hotelWhatsApp = "5571991344743"; 
+        const hotelEmail = "mwfreitas@gmail.com"; 
+
+        // --- DADOS DO CARDÁPIO ---
+        const menuData = [
+            {
+                category: "Lanches Tradicionais",
+                icon: "fa-hamburger",
+                items: [
+                    { name: "X Âncoras", desc: "Pão, filé mignon, queijo, presunto, alface, tomate", price: 42.90 },
+                    { name: "X Tudo", desc: "Pão, hambúrguer, queijo, presunto, ovo, bacon, alface, tomate", price: 27.90 },
+                    { name: "X Frango", desc: "Pão, peito de frango, queijo, alface, tomate", price: 24.90 },
+                    { name: "X Bacon", desc: "Pão, hambúrguer, queijo, bacon, alface, tomate", price: 24.90 },
+                    { name: "X Burguer", desc: "Pão, hambúrguer, queijo, alface, tomate", price: 21.00 },
+                    { name: "X Salada", desc: "Pão, hambúrguer, queijo, presunto, alface, tomate", price: 22.00 },
+                    { name: "Americano", desc: "Pão de forma, ovo, queijo, alface, tomate", price: 21.00 },
+                    { name: "X Egg", desc: "Pão, hambúrguer, ovo, queijo, presunto, alface, tomate", price: 23.00 },
+                    { name: "Misto Quente", desc: "Pão de forma, queijo, presunto", price: 18.00 },
+                    { name: "Bauru", desc: "Pão de forma, queijo, presunto, tomate, orégano", price: 21.00 },
+                    { name: "Hot Dog na Chapa", desc: "Salsicha, queijo, presunto, milho, batata palha", price: 21.00 }
+                ]
+            },
+            {
+                category: "Petiscos",
+                icon: "fa-drumstick-bite",
+                items: [
+                    { name: "Calabresa Acebolada", desc: "Com fritas ou aipim", price: 54.90 },
+                    { name: "Frango à Passarinho", desc: "", price: 59.90 },
+                    { name: "Carne de Sol", desc: "Com fritas, aipim ou torradas", price: 79.00 },
+                    { name: "Carne de Sol (Simples)", desc: "", price: 69.90 },
+                    { name: "Batata Frita", desc: "", price: 30.00 },
+                    { name: "Aipim Frito", desc: "", price: 30.00 },
+                    { name: "Isca de Peixe", desc: "", price: 84.90 },
+                    { name: "Isca de Frango", desc: "", price: 59.00 },
+                    { name: "Filé Mignon à Palito", desc: "Com fritas, aipim ou torradas", price: 99.00 }
+                ]
+            },
+            {
+                category: "Macarrão na Chapa",
+                icon: "fa-utensils",
+                items: [
+                    { name: "Espaguete Carne/Calabresa", desc: "Frango, milho verde e cheiro verde", price: 43.00 },
+                    { name: "Espaguete à Bolonhesa", desc: "Com milho e cheiro verde", price: 26.90 },
+                    { name: "Espaguete com Camarão", desc: "E cheiro verde", price: 43.90 },
+                    { name: "Espaguete Camarão Molho Branco", desc: "", price: 43.00 },
+                    { name: "Espaguete Calabresa", desc: "Milho e cheiro verde", price: 39.00 },
+                    { name: "Espaguete Alho e Óleo", desc: "E cheiro verde", price: 24.90 },
+                    { name: "Espaguete Pizza", desc: "Queijo, presunto, milho e cheiro verde", price: 26.90 }
+                ]
+            },
+            {
+                category: "Tapioca Salgada",
+                icon: "fa-bread-slice",
+                items: [
+                    { name: "Frango c/ Bacon", desc: "Catupiry, tomate e orégano", price: 30.50 },
+                    { name: "Frango c/ Catupiry", desc: "Tomate e orégano", price: 26.90 },
+                    { name: "Frango c/ Queijo", desc: "Tomate e orégano", price: 26.50 },
+                    { name: "Carne Seca c/ Banana", desc: "Queijo, tomate e orégano", price: 34.00 },
+                    { name: "Carne Seca c/ Catupiry", desc: "Tomate e orégano", price: 30.50 },
+                    { name: "Carne Seca c/ Bacon", desc: "Catupiry, tomate e orégano", price: 34.00 },
+                    { name: "Tapioca de Pizza", desc: "Queijo, presunto, tomate, cebola, orégano", price: 27.90 },
+                    { name: "2 Queijos", desc: "Catupiry, mussarela, tomate e orégano", price: 24.90 }
+                ]
+            },
+            {
+                category: "Tapioca Doce",
+                icon: "fa-cookie",
+                items: [
+                    { name: "Beijinho", desc: "Coco com leite condensado", price: 21.90 },
+                    { name: "Romeu e Julieta", desc: "Queijo com goiabada", price: 22.90 },
+                    { name: "Chocolate", desc: "", price: 21.90 },
+                    { name: "Banana c/ Queijo", desc: "E leite condensado", price: 21.90 },
+                    { name: "Banana c/ Canela", desc: "E leite condensado", price: 21.90 },
+                    { name: "Prestígio", desc: "Chocolate com coco", price: 23.00 },
+                    { name: "Queijo, Coco e Leite Cond.", desc: "", price: 21.90 }
+                ]
+            },
+            {
+                category: "Bebidas",
+                icon: "fa-glass-martini-alt",
+                items: [
+                    { name: "Água Mineral 500ml", desc: "", price: 5.00 },
+                    { name: "Água com Gás", desc: "", price: 6.00 },
+                    { name: "Refrigerante Lata", desc: "", price: 8.00 },
+                    { name: "Cerveja Lata 350ml", desc: "", price: 8.00 },
+                    { name: "Cerveja Long Neck", desc: "", price: 15.00 },
+                    { name: "Suco com Água", desc: "", price: 9.90 },
+                    { name: "Suco com Leite", desc: "", price: 12.00 },
+                    { name: "Jarra de Suco 1L", desc: "", price: 24.90 },
+                    { name: "Caipirinha", desc: "", price: 22.00 },
+                    { name: "Caipiroska", desc: "", price: 24.00 }
+                ]
+            }
+        ];
+
+        // --- ESTADO ---
+        let cart = [];
+
+        // --- INICIALIZAÇÃO ---
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                renderMenu();
+            } catch (e) {
+                alert("Erro ao carregar cardápio. Por favor, atualize a página.");
+                console.error(e);
+            }
+        });
+
+        // --- FUNÇÕES DE RENDERIZAÇÃO ---
+        function renderMenu() {
+            const container = document.getElementById('menu-container');
+            let htmlContent = '';
+            
+            menuData.forEach((section, catIndex) => {
+                htmlContent += `
+                    <details class="bg-white rounded-xl shadow-sm overflow-hidden group mb-3" ${catIndex === 0 ? 'open' : ''}>
+                        <summary class="flex justify-between items-center p-4 bg-white cursor-pointer select-none">
+                            <div class="flex items-center text-hotel-blue">
+                                <i class="fas ${section.icon} w-8 text-center text-xl mr-2"></i>
+                                <span class="font-bold text-lg">${section.category}</span>
+                            </div>
+                            <i class="fas fa-chevron-down text-gray-400 chevron transition-transform duration-300"></i>
+                        </summary>
+                        <div class="p-2 bg-gray-50 border-t border-gray-100 grid gap-2">
+                            ${section.items.map((item, itemIndex) => `
+                                <div class="bg-white p-3 rounded-lg shadow-sm flex justify-between items-center border border-gray-100">
+                                    <div class="flex-1 pr-2">
+                                        <h4 class="font-bold text-gray-800 leading-tight">${item.name}</h4>
+                                        ${item.desc ? `<p class="text-xs text-gray-500 mt-1">${item.desc}</p>` : ''}
+                                    </div>
+                                    <div class="flex flex-col items-end">
+                                        <span class="font-bold text-hotel-blue mb-2 text-sm">${formatCurrency(item.price)}</span>
+                                        <button onclick="addToCart(${catIndex}, ${itemIndex})" class="bg-hotel-yellow text-hotel-blue hover:bg-yellow-400 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide shadow-sm active:scale-95 transition">
+                                            Adicionar
+                                        </button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </details>
+                `;
+            });
+            
+            container.innerHTML = htmlContent;
+        }
+
+        function renderCartItems() {
+            const container = document.getElementById('cart-items');
+            
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center text-gray-400 mt-10 h-full flex flex-col items-center justify-center">
+                        <i class="fas fa-shopping-cart text-5xl mb-4 text-gray-200"></i>
+                        <p>Seu carrinho está vazio.</p>
+                        <button onclick="closeCart()" class="mt-4 text-hotel-blue font-bold text-sm underline">Voltar ao cardápio</button>
+                    </div>`;
+                return;
+            }
+
+            // Agrupa itens iguais
+            container.innerHTML = cart.map((item, idx) => `
+                <div class="flex justify-between items-center bg-white p-3 rounded shadow-sm border-l-4 border-hotel-blue">
+                    <div>
+                        <p class="font-bold text-gray-800 text-sm">${item.name}</p>
+                        <p class="text-xs text-gray-500">${formatCurrency(item.price)} un.</p>
+                    </div>
+                    <div class="flex items-center bg-gray-100 rounded-lg">
+                        <button onclick="changeQty(${idx}, -1)" class="px-3 py-1 text-red-500 font-bold hover:bg-red-100 rounded-l-lg">-</button>
+                        <span class="px-2 font-bold text-sm text-gray-700 w-6 text-center">${item.qty}</span>
+                        <button onclick="changeQty(${idx}, 1)" class="px-3 py-1 text-green-600 font-bold hover:bg-green-100 rounded-r-lg">+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- LÓGICA DO CARRINHO ---
+        function addToCart(catIndex, itemIndex) {
+            const item = menuData[catIndex].items[itemIndex];
+            
+            // Verifica se já existe
+            const existing = cart.find(c => c.name === item.name);
+            if (existing) {
+                existing.qty++;
+            } else {
+                cart.push({ ...item, qty: 1 });
+            }
+            
+            updateCartUI();
+            
+            // Animaçãozinha no botão do carrinho
+            const btn = document.querySelector('button i.fa-shopping-basket').parentNode;
+            btn.classList.add('scale-110');
+            setTimeout(() => btn.classList.remove('scale-110'), 200);
+        }
+
+        function changeQty(cartIndex, change) {
+            if (cart[cartIndex].qty + change <= 0) {
+                // Remove item
+                cart.splice(cartIndex, 1);
+            } else {
+                cart[cartIndex].qty += change;
+            }
+            updateCartUI();
+            renderCartItems();
+        }
+
+        function updateCartUI() {
+            const count = cart.reduce((sum, item) => sum + item.qty, 0);
+            const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            
+            const badge = document.getElementById('cart-count');
+            const totalEl = document.getElementById('cart-total');
+            
+            badge.innerText = count;
+            if(count > 0) {
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+            totalEl.innerText = formatCurrency(total);
+        }
+
+        // --- CONTROLE VISUAL (MODAL) ---
+        function openCart() {
+            renderCartItems();
+            document.getElementById('cart-modal').classList.remove('hidden');
+        }
+
+        function closeCart() {
+            document.getElementById('cart-modal').classList.add('hidden');
+        }
+
+        // --- FINALIZAÇÃO ---
+        function validateOrder() {
+            const name = document.getElementById('guest-name').value;
+            const room = document.getElementById('room-number').value;
+            
+            if (cart.length === 0) {
+                alert("Adicione itens ao carrinho antes de pedir.");
+                return false;
+            }
+            if (!name.trim() || !room.trim()) {
+                alert("Por favor, preencha seu Nome e o Número do Quarto.");
+                return false;
+            }
+            return true;
+        }
+
+        function buildOrderText() {
+            const name = document.getElementById('guest-name').value;
+            const room = document.getElementById('room-number').value;
+            const notes = document.getElementById('order-notes').value;
+            let total = 0;
+
+            let text = `*NOVO PEDIDO - Quarto ${room}*\n`;
+            text += `Hóspede: ${name}\n`;
+            text += `----------------------\n`;
+            
+            cart.forEach(item => {
+                const subtotal = item.price * item.qty;
+                total += subtotal;
+                text += `${item.qty}x ${item.name}\n   (${formatCurrency(item.price)}) = ${formatCurrency(subtotal)}\n`;
+            });
+            
+            text += `----------------------\n`;
+            text += `*TOTAL: ${formatCurrency(total)}*\n`;
+            if (notes) text += `\n📝 *Obs:* ${notes}`;
+            
+            return text;
+        }
+
+        function sendWhatsApp() {
+            if (!validateOrder()) return;
+            const text = buildOrderText();
+            // encodeURIComponent garante que o texto vá formatado corretamente
+            const url = `https://wa.me/${hotelWhatsApp}?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        }
+
+        function sendEmail() {
+            if (!validateOrder()) return;
+            const text = buildOrderText();
+            const room = document.getElementById('room-number').value;
+            const name = document.getElementById('guest-name').value;
+            
+            const subject = `Pedido Quarto ${room} - ${name}`;
+            window.location.href = `mailto:${hotelEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+        }
+
+        // --- UTILITÁRIOS ---
+        function formatCurrency(value) {
+            return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+    </script>
+</body>
+</html>
